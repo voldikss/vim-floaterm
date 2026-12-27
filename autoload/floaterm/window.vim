@@ -216,6 +216,7 @@ function! s:open_popup(bufnr, config) abort
 endfunction
 
 function! s:open_split(bufnr, config) abort
+  let origin_winid = win_getid()
   if a:config.wintype == 'split'
     execute a:config.position . a:config.height . 'split'
   elseif a:config.wintype == 'vsplit'
@@ -229,6 +230,7 @@ function! s:open_split(bufnr, config) abort
   " resizing the split.
   call setwinvar(winid, '&winfixheight', 0)
   call setwinvar(winid, '&winfixwidth', 0)
+  call setwinvar(winid, 'floaterm_origin_winid', origin_winid)
   call floaterm#config#set(a:bufnr, 'winid', winid)
   return winid
 endfunction
@@ -311,6 +313,7 @@ function! floaterm#window#hide(bufnr) abort
   let winid = floaterm#config#get(a:bufnr, 'winid', -1)
   let bd_winid = floaterm#config#get(a:bufnr, 'borderwinid', -1)
   let was_visible = s:winexists(winid)
+  let origin_winid = win_getid() == winid ? getwinvar(winid, 'floaterm_origin_winid', -1) : -1
   if has('nvim')
     if s:winexists(winid)
       call nvim_win_close(winid, v:true)
@@ -328,6 +331,9 @@ function! floaterm#window#hide(bufnr) abort
         endif
       endtry
     endif
+  endif
+  if win_id2win(origin_winid) > 0
+    call win_gotoid(origin_winid)
   endif
   if was_visible && bufexists(a:bufnr)
   \ && floaterm#config#get(a:bufnr, 'disposable')

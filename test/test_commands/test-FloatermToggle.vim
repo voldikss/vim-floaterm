@@ -61,4 +61,35 @@ function! Test_01_toggle() abort
   stopinsert
 endfunction
 
+function! Test_02_toggle_split_restores_origin() abort
+  tabnew
+  let first_winid = win_getid()
+  vnew
+  let second_winid = win_getid()
+  try
+    for wintype in ['split', 'vsplit']
+      call win_gotoid(second_winid)
+      execute 'FloatermNew --name=focus-test --wintype=' . wintype . ' --position=bottom'
+      FloatermToggle focus-test
+      AssertEqual second_winid, win_getid()
+
+      call win_gotoid(first_winid)
+      FloatermToggle focus-test
+      FloatermToggle focus-test
+      AssertEqual first_winid, win_getid()
+
+      call win_gotoid(second_winid)
+      FloatermToggle focus-test
+      call win_gotoid(first_winid)
+      FloatermHide focus-test
+      AssertEqual first_winid, win_getid()
+      FloatermKill focus-test
+    endfor
+  finally
+    FloatermKill!
+    stopinsert
+    tabclose!
+  endtry
+endfunction
+
 call RunTests()
